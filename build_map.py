@@ -207,12 +207,28 @@ def main():
     if os.path.exists(school_path):
         school = load("school_districts.json")
         school_meta, school_towns = school["meta"], school["towns"]
+        school_addrs = school.get("addrs", {})
+        school_points = school.get("school_points", [])
         print(f"学区对口：{school_meta['districts']} 个区 / {school_meta['towns']} 个街镇 / "
               f"{school_meta['estates']} 个小区；小学 {school_meta['primary_schools']} 所、"
               f"初中 {school_meta['junior_schools']} 所（{school_meta['year']}）")
     else:
-        school_meta, school_towns = {}, {}
+        school_meta, school_towns, school_addrs, school_points = {}, {}, {}, []
         print("⚠ 没有 data/school_districts.json，本次构建不含学区对口数据")
+
+    # ── 板块分房龄参考价与最近地铁接驳（由主仓库 export_board_stats.py 导出，脱敏聚合；可选）──
+    bs_path = os.path.join(HERE, "data", "board_stats.json")
+    if os.path.exists(bs_path):
+        raw_bs = load("board_stats.json")
+        board_stats = {
+            "asof": (raw_bs.get("meta") or {}).get("asof", ""),
+            "boards": raw_bs.get("boards", {}),
+            "towns": raw_bs.get("towns", {}),
+        }
+        print(f"板块多维统计：板块 {len(board_stats['boards'])} 个，街镇 {len(board_stats['towns'])} 个（{board_stats['asof']}）")
+    else:
+        board_stats = {}
+        print("⚠ 没有 data/board_stats.json，本次构建不含板块分房龄与地铁接驳统计")
 
     # ── Voronoi 板块细分 ──
     cells = build_cells(districts, towns)
@@ -274,6 +290,9 @@ def main():
         f"const DIST_PRICE={j(DISTRICT_PRICE)};\n"
         f"const SCHOOLMETA={j(school_meta)};\n"
         f"const SCHOOLS={j(school_towns)};\n"
+        f"const SCHOOLADDRS={j(school_addrs)};\n"
+        f"const SCHOOLPOINTS={j(school_points)};\n"
+        f"const BOARDSTATS={j(board_stats)};\n"
         f"const NEWHOMEMETA={j(nh_meta)};\n"
         f"const NEWHOMES={j(nh_items)};\n"
     )

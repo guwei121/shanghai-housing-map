@@ -99,7 +99,7 @@ def test_build():
     ok("Leaflet 已内联", "L.version" in html or "leaflet" in html.lower())
     ok("未残留 sourceMappingURL", "sourceMappingURL" not in html)
     size = len(html.encode("utf-8")) / 1024
-    ok("单文件体积在 0.5–3 MB 之间（保持可分享）", 500 < size < 3000, f"{size:.0f} KB")
+    ok("单文件体积在 0.5–10 MB 之间（保持可分享）", 500 < size < 10240, f"{size:.0f} KB")
     print(f"   产物 {size:.0f} KB")
     return html
 
@@ -142,6 +142,21 @@ def test_aggregate():
        len(meta["coverage"]) == 16 and all(0 <= a <= b for a, b in meta["coverage"].values()),
        meta["coverage"])
     ok("备注（部分/门牌段/多校划片等）保留", any(a.get("note") for _, s in allsch for a in s["areas"]))
+    addrs = data.get("addrs") or {}
+    ok("addrs 为嵌套字典且全部在有效街镇下", isinstance(addrs, dict) and set(addrs) <= town_names and
+       all(isinstance(v, dict) for v in addrs.values()))
+    spts = data.get("school_points") or []
+    ok("school_points 非空且均为上海 WGS-84 坐标",
+       len(spts) > 500 and all(30.65 <= p[3] <= 31.90 and 120.85 <= p[4] <= 122.05 for p in spts),
+       len(spts))
+    town_center = {t["name"]: t["c"] for t in tg}
+    # 抽检一所已知学校坐标接近所在区/街镇中心（排除 GCJ-02 偏移过远或跨区错位）
+    spot = next((p for p in spts if p[0] == "上海市闵行区七宝明强第二小学"), spts[0] if spts else None)
+    if spot:
+        tc = town_center.get("七宝镇" if spot[0] == "上海市闵行区七宝明强第二小学" else next(t for t in tg if t["dist"] == spot[2])["name"])
+        ok("school_points 抽检学校坐标落点合理（< 15km 同区街镇中心）",
+           tc is not None and abs(spot[3] - tc[0]) < 0.12 and abs(spot[4] - tc[1]) < 0.12,
+           [spot[:5], tc])
     print(f"   {meta['districts']} 区 / {meta['towns']} 街镇 / 小学 {meta['primary_schools']} 所 / "
           f"初中 {meta['junior_schools']} 所 / {meta['estates']} 小区 / {os.path.getsize(path)/1024:.0f} KB")
     return data
@@ -244,6 +259,28 @@ def test_no_newhome_file():
             h = open(os.path.join(tmp, "上海买房板块地图.html"), encoding="utf-8").read()
             ok("NEWHOMES 为空数组", extract(h, "NEWHOMES") == [])
             ok("NEWHOMEMETA 为空对象", extract(h, "NEWHOMEMETA") == {})
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_no_board_stats_file():
+    section("D. 无板块统计数据时降级")
+    tmp = tempfile.mkdtemp(prefix="nobs-")
+    try:
+        for f in ("build_map.py", "boards.py", "template.html"):
+            shutil.copy2(os.path.join(ROOT, f), tmp)
+        shutil.copytree(os.path.join(ROOT, "vendor"), os.path.join(tmp, "vendor"))
+        os.makedirs(os.path.join(tmp, "data"))
+        for f in os.listdir(os.path.join(ROOT, "data")):
+            if f != "board_stats.json":
+                shutil.copy2(os.path.join(ROOT, "data", f), os.path.join(tmp, "data", f))
+        r = build(tmp)
+        ok("缺 board_stats.json 仍构建成功", r is not None and r.returncode == 0,
+           r.stderr[-400:] if r else "构建失败")
+        if r is not None and r.returncode == 0:
+            ok("构建日志给出 board_stats 警告并继续", "没有 data/board_stats.json" in r.stdout, r.stdout)
+            h = open(os.path.join(tmp, "上海买房板块地图.html"), encoding="utf-8").read()
+            ok("BOARDSTATS 为空对象", extract(h, "BOARDSTATS") == {})
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -640,7 +677,7 @@ BROWSER_JS = r"""
     }
     if (!nhPoints.length) {
       ok('无 JS 报错（含新房图层）', __err.length === 0, __err);
-      return later(60, done);
+      return later(60, step11);
     }
     ck.checked = true; ck.dispatchEvent(new Event('change'));
     const o = nhPoints[0];
@@ -658,7 +695,7 @@ BROWSER_JS = r"""
         ok('approx 楼盘弹窗含「道路级估计」（跳过：本次数据无 approx 楼盘）', true);
         ck.checked = false; ck.dispatchEvent(new Event('change'));
         ok('无 JS 报错（含新房图层）', __err.length === 0, __err);
-        return later(60, done);
+        return later(60, step11);
       }
       ap.mk.openPopup();
       later(220, () => {
@@ -672,6 +709,72 @@ BROWSER_JS = r"""
         ap.mk.closePopup();
         ck.checked = false; ck.dispatchEvent(new Event('change'));
         ok('无 JS 报错（含新房图层）', __err.length === 0, __err);
+        later(60, step11);
+      });
+    });
+  }
+
+  function step11(){   // 分房龄弹窗 + 快捷检索 + 公办中小学图层
+    const cell = n => cellPolys[CELLS.findIndex(c => c.name === n)];
+    const gmPop = cell('古美').getPopup().getContent();
+    ok('板块弹窗含分房龄与可买面积与地铁接驳',
+       gmPop.includes('2015后') && gmPop.includes('参考建面') && gmPop.includes('步行'),
+       gmPop.slice(0, 120));
+
+    // 快捷搜索
+    const qsIn = document.getElementById('qsInput'), qsDrop = document.getElementById('qsDrop');
+    qsIn.value = '万科';
+    qsIn.dispatchEvent(new Event('input'));
+    later(150, () => {
+      const items = qsDrop.querySelectorAll('.qs-item');
+      ok('快捷搜索渲染匹配项（含小/初）',
+         items.length > 0 && items[0].textContent.includes('小') && items[0].textContent.includes('初'),
+         items.length);
+      if (items.length) {
+        items[0].click();
+      }
+      later(250, () => {
+        const box = document.querySelector('.leaflet-popup-content');
+        const txt = box ? box.textContent : '';
+        ok('点击搜索结果弹出小初并列卡',
+           txt.includes('对口小学') && txt.includes('对口初中'),
+           txt.slice(0, 100));
+        document.getElementById('qsClear').click();
+        ok('清除搜索框清空下拉', qsIn.value === '' && qsDrop.style.display === 'none');
+        map.closePopup();
+
+        // 公办中小学图层
+        const ckS = document.getElementById('ckSchools');
+        ok('公办中小学图层默认关闭', !ckS.checked && !map.hasLayer(scLayer));
+        ckS.checked = true; ckS.dispatchEvent(new Event('change'));
+        map.setZoom(12, {animate:false}); refreshSchools();
+        const z12n = scLayer.getLayers().length;
+        map.setZoom(14, {animate:false}); refreshSchools();
+        const z14n = scLayer.getLayers().length;
+        ok('公办中小学按缩放分层渲染', z12n > 0 && z14n > z12n && z14n > 100, [z12n, z14n]);
+        if (scPoints.length) {
+          scPoints[0].mk.fire('click');
+          ok('点击学校高亮覆盖街镇边界', _hlPolys.length > 0, _hlPolys.length);
+        }
+        ckS.checked = false; ckS.dispatchEvent(new Event('change'));
+        ok('关闭学校图层清除高亮与点位', !map.hasLayer(scLayer) && _hlPolys.length === 0);
+
+        // 预算反推器 + ±10% 在边界上软筛选
+        const bfTg = document.getElementById('bfToggle'), bfBd = document.getElementById('bfBody');
+        bfTg.click();
+        ok('预算换算面板展开并计算结果', bfBd.style.display === 'block' && /万\/㎡/.test(document.getElementById('bfOut').textContent),
+           document.getElementById('bfOut').textContent);
+        document.getElementById('bfApply').click();
+        const bPolys = cellPolys.filter(p => p._border);
+        ok('带入筛选填入最高单价并标出在边界上板块',
+           +document.getElementById('pfMax').value > 0 && bPolys.length > 0 &&
+           bPolys.every(p => p.options.dashArray === '4 4' && p.options.color === '#d97706') &&
+           document.getElementById('pfCount').textContent.includes('边界上'),
+           [document.getElementById('pfMax').value, bPolys.length, document.getElementById('pfCount').textContent]);
+        document.getElementById('pfClear').click();
+        ok('清除筛选后边界高亮复位', cellPolys.every(p => !p._out && !p._border && p.options.dashArray === null));
+
+        ok('无 JS 报错（含搜索与学校图层）', __err.length === 0, __err);
         later(60, done);
       });
     });
@@ -743,6 +846,7 @@ def main():
     test_aggregate()
     test_no_school_file()
     test_no_newhome_file()
+    test_no_board_stats_file()
     test_browser(html_now)
     report()
 

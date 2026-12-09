@@ -43,8 +43,26 @@
   .lineSw.dotted{border-top-style:dotted;border-top-width:3px;}
   #legend hr{border:none;border-top:1px solid #e8edf3;margin:5px 0;}
   #legend .note a{color:inherit;}
-  /* 价位筛选（左上，缩放按钮右侧） */
-  #priceFilter{top:12px;left:54px;padding:8px 10px;}
+  /* 左侧浮层：快捷搜索 + 价位筛选（缩放按钮右侧，垂直排列防重叠） */
+  #leftCol{position:absolute;top:12px;left:54px;z-index:950;display:flex;flex-direction:column;gap:8px;pointer-events:none;width:248px;max-width:calc(100vw - 70px);}
+  #leftCol > .panel{position:static;pointer-events:auto;}
+  #quickSearch{padding:6px 8px;position:relative;}
+  .qs-wrap{display:flex;align-items:center;gap:4px;}
+  #qsInput{flex:1;min-width:0;padding:4px 7px;font-size:12px;font-family:inherit;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:var(--ink);}
+  #qsInput:focus{outline:2px solid #94a3b8;outline-offset:0;border-color:#64748b;}
+  #qsClear{display:none;padding:2px 6px;font-size:11px;font-family:inherit;color:var(--ink2);cursor:pointer;border:1px solid #cbd5e1;border-radius:5px;background:#f8fafc;}
+  #qsDrop{display:none;position:absolute;left:0;right:0;top:100%;margin-top:4px;max-height:340px;overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 6px 18px rgba(15,23,42,.16);z-index:1100;}
+  .qs-item{padding:6px 8px;border-bottom:1px solid #f1f5f9;cursor:pointer;font-size:11.5px;line-height:1.4;}
+  .qs-item:last-child{border-bottom:none;}
+  .qs-item:hover{background:#f8fafc;}
+  .qs-head{display:flex;justify-content:space-between;gap:6px;align-items:baseline;font-weight:600;color:var(--ink);}
+  .qs-addr{font-size:10.5px;color:var(--ink3);font-weight:400;}
+  .qs-cols{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;margin-top:2px;font-size:11px;color:var(--ink2);}
+  .qs-col b{color:var(--ink3);font-weight:500;margin-right:2px;}
+  .qs-tag{display:inline-block;padding:0 4px;border-radius:3px;font-size:10px;background:#fef3c7;color:#92400e;margin-left:3px;}
+  .qs-yr{font-size:10px;color:var(--ink3);font-weight:400;white-space:nowrap;}
+  .qs-empty{padding:8px;color:var(--ink3);font-size:11.5px;text-align:center;}
+  #priceFilter{padding:8px 10px;}
   .pf-title{font-weight:600;color:var(--ink);margin-bottom:3px;}
   .pf-row{display:flex;align-items:center;gap:4px;color:var(--ink2);}
   .pf-row input{width:44px;padding:2px 4px;font-size:12px;font-family:inherit;border:1px solid #cbd5e1;border-radius:5px;}
@@ -55,6 +73,15 @@
     border:1px solid #d1d9e6;border-radius:9px;background:#fff;}
   .pf-chips button:hover,.pf-row button:hover{background:#eef2f7;}
   #pfCount{margin-top:4px;font-size:11px;color:var(--ink3);}
+  #bfToggle{margin-top:5px;padding:0;border:0;background:none;color:#2563eb;font-size:11px;font-family:inherit;cursor:pointer;font-weight:500;}
+  #bfBody{display:none;margin-top:6px;padding-top:6px;border-top:1px dashed #e2e8f0;font-size:11px;color:var(--ink2);max-width:210px;}
+  .bf-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;align-items:center;}
+  .bf-grid label{display:flex;flex-direction:column;gap:1px;font-size:10.5px;color:var(--ink3);}
+  .bf-grid input,.bf-grid select{width:100%;box-sizing:border-box;padding:2px 4px;font-size:11px;font-family:inherit;border:1px solid #cbd5e1;border-radius:5px;background:#fff;color:var(--ink);}
+  .bf-full{grid-column:1 / -1;}
+  .bf-res{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;font-size:11px;color:var(--ink);}
+  #bfApply{padding:2px 7px;font-size:11px;font-family:inherit;border:1px solid #2563eb;border-radius:5px;background:#eff6ff;color:#1d4ed8;cursor:pointer;white-space:nowrap;}
+  #bfApply:hover{background:#dbeafe;}
   /* 视图切换 */
   .view-toggle{display:flex;gap:2px;margin-bottom:8px;padding:2px;border:1px solid #d1d9e6;border-radius:8px;background:#f1f5f9;}
   .view-btn{flex:1;text-align:center;padding:5px 8px;cursor:pointer;font-size:11.5px;color:var(--ink2);
@@ -77,6 +104,24 @@
   .pp-note{color:var(--ink3);font-size:11px;margin-top:4px;}
   .pp-bd{margin:3px 0 0;padding:0;list-style:none;font-size:12.5px;}
   .pp-bd li{display:flex;justify-content:space-between;gap:14px;}
+  /* 板块分房龄 / 可买面积 / 地铁接驳 */
+  .pp-stats{margin-top:5px;padding-top:5px;border-top:1px dashed #e2e8f0;font-size:11.5px;line-height:1.45;color:var(--ink2);}
+  .pp-ages{display:flex;flex-wrap:wrap;gap:2px 8px;}
+  .pp-age b{color:var(--ink);font-weight:600;}
+  .pp-age em{font-style:normal;color:var(--ink3);font-size:10.5px;}
+  .pp-buy{margin-top:2px;color:var(--ink3);font-size:11px;}
+  .pp-buy span{color:var(--ink2);margin-right:6px;white-space:nowrap;}
+  .pp-metro{margin-top:2px;font-size:11px;color:var(--ink2);}
+  /* 小区搜索直达弹窗小初并列卡 */
+  .pp-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:5px;padding:6px 8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;}
+  .pp-pair-h{font-size:11px;color:var(--ink3);margin-bottom:2px;}
+  .pp-pair-v{font-size:12px;font-weight:600;color:var(--ink);line-height:1.4;}
+  .pp-btn{margin-top:6px;padding:2px 8px;font-size:11px;font-family:inherit;color:var(--ink2);background:#f8fafc;border:1px solid #cbd5e1;border-radius:5px;cursor:pointer;}
+  .pp-btn:hover{background:#eef2f7;}
+  /* 公办学校点位图例与标签 */
+  .scSw{width:9px;height:9px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);flex:none;}
+  .leaflet-tooltip.scLbl{background:rgba(255,255,255,.92);border:1px solid #cbd5e1;border-radius:4px;padding:0 4px;font-size:10px;font-weight:600;color:#1e293b;white-space:nowrap;pointer-events:none;}
+  .leaflet-tooltip.scLbl::before{display:none;}
   /* 学区对口 */
   .pp-sec{margin-top:7px;padding-top:6px;border-top:1px solid #e6eaf0;display:flex;
     justify-content:space-between;align-items:baseline;gap:8px;font-weight:600;font-size:12.5px;}
@@ -139,6 +184,8 @@
     #layers{order:1;min-width:0;columns:2;column-gap:14px;}
     #layers .view-toggle,#layers .view-sep{column-span:all;}
     #layers label{break-inside:avoid;}
+    #leftCol{display:contents;}
+    #quickSearch{position:fixed !important;top:44px;left:50px;right:10px;width:auto;max-width:none;z-index:1002;padding:4px 6px;}
     #priceFilter{order:2;}
     #priceFilter .pf-chips{max-width:none;}
     #legend{order:3;max-width:none;min-height:auto;}
@@ -168,6 +215,15 @@
     <div id="sheet">
       <button type="button" id="sheetHandle" aria-controls="sheetBody" aria-expanded="false" aria-label="展开图层、价位筛选和图例">图层 · 筛选 · 图例<span class="hint">▲</span></button>
       <div id="sheetBody">
+      <div id="leftCol">
+      <!-- 全局快捷检索：小区名 / 路名弄堂 / 学校及别名 / 板块 -->
+      <div id="quickSearch" class="panel">
+        <div class="qs-wrap">
+          <input type="text" id="qsInput" placeholder="搜小区 / 路名弄号 / 学校 / 板块…" autocomplete="off">
+          <button type="button" id="qsClear">✕</button>
+        </div>
+        <div id="qsDrop"></div>
+      </div>
       <!-- 价位筛选：板块价格区间与所填范围有重叠即算符合，其余变灰 -->
       <div id="priceFilter" class="panel">
         <div class="pf-title">价位筛选（万/㎡）</div>
@@ -181,6 +237,23 @@
           <button data-r="5,7">5–7万</button><button data-r="7,10">7–10万</button><button data-r="10,">10万以上</button>
         </div>
         <div id="pfCount"></div>
+        <button type="button" id="bfToggle" aria-expanded="false">预算换算 ▾</button>
+        <div id="bfBody">
+          <div class="bf-grid">
+            <label>首付(万)<input type="number" id="bfDown" min="0" step="10" value="200"></label>
+            <label>月供上限(元)<input type="number" id="bfPay" min="0" step="500" value="15000"></label>
+            <label>目标建面(㎡)<input type="number" id="bfArea" min="10" step="5" value="90"></label>
+            <label class="bf-full">贷款口径（30年等额本息）
+              <select id="bfType">
+                <option value="combo240">首套组合贷（含补公240万 2.6%+商贷3.05%）</option>
+                <option value="combo200">首套组合贷（基础200万 2.6%+商贷3.05%）</option>
+                <option value="comm">纯商贷（3.05%，首付按15%）</option>
+              </select>
+            </label>
+          </div>
+          <div class="bf-res"><span id="bfOut"></span><button type="button" id="bfApply">带入筛选</button></div>
+        </div>
+      </div>
       </div>
       <div id="rightCol">
       <div id="layers" class="panel">
@@ -198,6 +271,7 @@
         <label><input type="checkbox" id="ckStation" checked> 地铁站点</label>
         <label><input type="checkbox" id="ckStationLbl" checked> 地铁站名</label>
         <label><input type="checkbox" id="ckTown"> 街镇界参考</label>
+        <label id="lbSchool"><input type="checkbox" id="ckSchools"> 🏫 公办中小学</label>
         <label id="lbNew"><input type="checkbox" id="ckNew"> 🏠 新房楼盘</label>
         <label><input type="checkbox" id="ckPlan"> 规划用地（控规）</label>
       </div>
@@ -221,6 +295,16 @@
         <hr id="nhHr">
         <h4 id="nhH4">新房楼盘</h4>
         <div id="nhLegend"></div>
+        <div id="schoolLegend" style="display:none">
+          <hr>
+          <h4>公办中小学</h4>
+          <div class="grid g3">
+            <div class="row"><span class="scSw" style="background:#d97706"></span>小学</div>
+            <div class="row"><span class="scSw" style="background:#2563eb"></span>初中</div>
+            <div class="row"><span class="scSw" style="background:#7c3aed"></span>九年一贯</div>
+          </div>
+          <div class="note">远景按已收录对口规模自动抽稀，非学校排名；点学校高亮覆盖街镇。</div>
+        </div>
         <div id="planLegend" style="display:none">
           <hr>
           <h4>规划用地（控规）</h4>
@@ -317,7 +401,7 @@ tiles.addTo(map);
   handle.addEventListener('pointerup', end);
   handle.addEventListener('pointercancel', end);
   handle.addEventListener('click', e=>{ if(e.detail === 0) setOpen(!open); });   // 键盘回车 / 空格
-  map.on('click popupopen', ()=>{ if(mq.matches && open) setOpen(false); });
+  map.on('click popupopen dragstart', ()=>{ if(mq.matches && open) setOpen(false); });
   window.addEventListener('resize', ()=>{ if(!drag) apply(); });
   mq.addEventListener('change', place);
   place();
@@ -326,13 +410,16 @@ tiles.addTo(map);
 // ── 区域填色（价位筛选不符合的变灰；新房图层打开时整体调淡以突出圆点）──
 let fillDim = false;
 function polyStyle(p, hover){
-  if(p._out) return {fillColor:'#cbd5e1', fillOpacity:hover?.3:.18, weight:p._w};
+  const hl = p._hl;
+  const base = {color: hl?'#1e293b':'#ffffff', opacity: hl?1:.9};
+  if(p._border) return {color: hl?'#1e293b':'#d97706', opacity: hl?1:.95, fillColor:p._c, fillOpacity:hover?.36:.24, weight:hl?2.8:1.8, dashArray:hl?null:'4 4'};
+  if(p._out) return {...base, fillColor:'#cbd5e1', fillOpacity:hover?.3:.18, weight:hl?2.8:p._w, dashArray:null};
   const fo = fillDim ? (hover ? .45 : .28) : (hover ? .72 : .5);
-  return {fillColor:p._c, fillOpacity:fo, weight:hover?2:p._w};
+  return {...base, fillColor:p._c, fillOpacity:fo, weight:hl?2.8:(hover?2:p._w), dashArray:null};
 }
 function makePoly(rings, dist, w, lo, hi){
   const poly = L.polygon(rings, {color:'#ffffff', weight:w, opacity:.9, fillColor:DCOLOR[dist]||'#999', fillOpacity:.5});
-  poly._c = DCOLOR[dist] || '#999'; poly._w = w; poly._lo = lo; poly._hi = hi; poly._out = false;
+  poly._c = DCOLOR[dist] || '#999'; poly._w = w; poly._lo = lo; poly._hi = hi; poly._out = false; poly._border = false;
   poly.on('mouseover', e=>e.target.setStyle(polyStyle(poly, true)));
   poly.on('mouseout', e=>e.target.setStyle(polyStyle(poly, false)));
   return poly;
@@ -341,8 +428,47 @@ function makePoly(rings, dist, w, lo, hi){
 function distPrice(dist){ const dp=DIST_PRICE[dist]; return dp ? +(dp[0]/10000).toFixed(1) : null; }
 function distLabel(dist){ return dist + (dist==='浦东' ? '新区' : '区'); }
 
+// ── 板块分房龄参考价 / 可买面积 / 最近地铁接驳（由 BOARDSTATS 注入）──
+const BST = (typeof BOARDSTATS !== 'undefined') ? BOARDSTATS : {};
+const AGE_LBL = [['2015+','2015后'],['2000_2014','00–14年'],['pre2000','00年前']];
+function boardStatsBlock(dist, boardName, townFull, lo, hi){
+  const st = (boardName && BST.boards && BST.boards[dist+':'+boardName]) || (townFull && BST.towns && BST.towns[townFull]);
+  let parts = [];
+  if(st && st.age_bands){
+    const chips = [];
+    AGE_LBL.forEach(([k, lbl])=>{
+      const b = st.age_bands[k];
+      if(!b) return;
+      if(b.p25 != null) chips.push(`<span class="pp-age"><b>${lbl}</b> ${b.p25}–${b.p75}万<em>(${b.n})</em></span>`);
+      else chips.push(`<span class="pp-age"><b>${lbl}</b> <em>仅${b.n}个</em></span>`);
+    });
+    if(chips.length) parts.push(`<div class="pp-ages">${chips.join('')}</div>`);
+  }
+  const pLo = lo != null ? lo : distPrice(dist), pHi = hi != null ? hi : pLo;
+  if(pLo && pHi){
+    const buys = [];
+    [200, 300, 500, 800].forEach(tot=>{
+      const a1 = Math.round(tot / pHi), a2 = Math.round(tot / pLo);
+      if(a2 >= 25 && a1 <= 350) buys.push(`<span>${tot}万≈${a1 === a2 ? a1 : a1+'–'+a2}㎡</span>`);
+    });
+    if(buys.length) parts.push(`<div class="pp-buy">参考建面：${buys.join('')}</div>`);
+  }
+  if(st && st.metro){
+    const m = st.metro;
+    parts.push(m.far
+      ? `<div class="pp-metro">地铁：近${esc(m.station)}约 ${m.dist_km} km</div>`
+      : `<div class="pp-metro">近${esc(m.station)}等：步行 ${m.walk[0]}–${m.walk[1]}分 · 骑行 ${m.bike[0]}–${m.bike[1]}分</div>`);
+  }
+  if(st && st.rent_yield_pct){
+    parts.push(`<div class="pp-metro">租售比：约 ${st.rent_yield_pct[0]}–${st.rent_yield_pct[1]}%（贝壳样本）</div>`);
+  }
+  return parts.length ? `<div class="pp-stats">${parts.join('')}</div>` : '';
+}
+
 // ── 学区对口（全市公办小学/初中，数据由 export_schools.py 从主仓库导出成 SCHOOLS[街镇全名][学段]）──
 const SCT = (typeof SCHOOLMETA !== 'undefined') ? SCHOOLMETA : {};
+const SADDR = (typeof SCHOOLADDRS !== 'undefined') ? SCHOOLADDRS : {};
+const SPTS = (typeof SCHOOLPOINTS !== 'undefined') ? SCHOOLPOINTS : [];
 const SC_LIMIT = 60;   // 每所学校最多列出多少个小区，超出提示看原公示
 const SC_STAGE = {primary:'对口小学', junior:'对口初中'};
 function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -394,7 +520,7 @@ CELLS.forEach(t=>{
             lblPrice='约'+(dp[0]/10000).toFixed(1)+'万'; }
   }
   poly.bindPopup(`<div class="pp-title">${t.name}</div><div class="pp-sub">${distLabel(t.dist)}${t.est?' · 街镇（暂无细分板块价）':' · 板块'}</div>
-     ${priceHtml}${schoolBlock(t.tw, t.est ? '' : t.tw)}<div class="pp-note">参考挂牌价（万/㎡），${DATE_CN}<br>板块边界为基于板块中心的自动划分，仅供参考；对口学校按所在街镇汇总，非板块专属</div>`, {maxWidth:340});
+     ${priceHtml}${boardStatsBlock(t.dist, t.est?null:t.name, t.tw, t.lo, t.hi)}${schoolBlock(t.tw, t.est ? '' : t.tw)}<div class="pp-note">参考挂牌价（万/㎡），${DATE_CN}<br>板块边界为基于板块中心的自动划分，仅供参考；对口学校按所在街镇汇总，非板块专属</div>`, {maxWidth:340});
   poly.addTo(cellFillLayer);
   const mk = L.marker(t.c, {icon:L.divIcon({className:'twLbl', iconSize:[0,0],
       html:`<span>${t.name}${lblPrice?`<br><span class="pr" data-pr>${lblPrice}</span>`:''}</span>`}), interactive:false});
@@ -435,6 +561,7 @@ TOWNS.forEach(t=>{
     if(dp){ popHtml += `<div class="pp-price">约 ${(dp[0]/10000).toFixed(1)} 万/㎡<span style="font-weight:400;font-size:11px;color:var(--ink3)">（${distLabel(t.dist)}整体${dp[1]?'·估算':''}）</span></div>`;
             lblPrice = '约'+(dp[0]/10000).toFixed(1)+'万'; }
   }
+  popHtml += boardStatsBlock(t.dist, null, t.fullname, has?Math.min(...t.boards.map(b=>b.lo)):dpv, has?Math.max(...t.boards.map(b=>b.hi)):dpv);
   popHtml += schoolBlock(t.fullname);
   popHtml += `<div class="pp-note">参考挂牌价（万/㎡），${DATE_CN}</div>`;
   poly.bindPopup(popHtml, {maxWidth:340});
@@ -517,15 +644,18 @@ function refreshLabels(){
 }
 map.on('zoomend', refreshLabels);
 
-// ── 价位筛选：区间 [lo,hi] 与 [最低,最高] 有重叠即算符合；没填的一端不限 ──
+// ── 价位筛选：区间 [lo,hi] 与 [最低,最高] 有重叠即算符合；±10% 容差内标为「在边界上」；其余变灰 ──
 const pfMin = document.getElementById('pfMin'), pfMax = document.getElementById('pfMax');
 function applyFilter(){
   const min = pfMin.value==='' ? -Infinity : +pfMin.value;
   const max = pfMax.value==='' ? Infinity : +pfMax.value;
+  const minB = Number.isFinite(min) ? min * 0.9 : -Infinity;
+  const maxB = Number.isFinite(max) ? max * 1.1 : Infinity;
   const on = pfMin.value!=='' || pfMax.value!=='';
   [cellPolys, townPolys].forEach(ps=>ps.forEach(p=>{
     p._out = on && (p._lo==null || p._hi < min || p._lo > max);
-    p._mk._out = p._out;
+    p._border = p._out && p._lo!=null && p._hi >= minB && p._lo <= maxB;
+    p._mk._out = p._out && !p._border;
     p.setStyle(polyStyle(p, false));
   }));
   document.querySelectorAll('#pfChips button').forEach(b=>{
@@ -539,8 +669,9 @@ function applyFilter(){
 function updateFilterCount(){
   const ps = curView==='cell' ? cellPolys : townPolys;
   const on = pfMin.value!=='' || pfMax.value!=='';
+  const borderN = on ? ps.filter(p=>p._border).length : 0;
   document.getElementById('pfCount').textContent = on
-    ? `符合 ${ps.filter(p=>!p._out).length} / ${ps.length} 个${curView==='cell'?'板块':'街镇'}`
+    ? `符合 ${ps.filter(p=>!p._out).length} / ${ps.length} 个${curView==='cell'?'板块':'街镇'}` + (borderN ? ` · 边界上 ${borderN} 个` : '')
     : '填写价位或点选区间';
   // 新房图层打开且筛选开启时追加新房符合数
   if(document.getElementById('ckNew').checked && on && nhPoints.length)
@@ -554,6 +685,49 @@ document.querySelectorAll('#pfChips button').forEach(b=>b.addEventListener('clic
   pfMin.value = lo; pfMax.value = hi; applyFilter();
 }));
 updateFilterCount();
+
+// ── 预算换算（首付 / 月供 / 目标面积 → 总价与单价上限，参数对齐 rules/loans.json）──
+(function initBudgetCalc(){
+  const tg = document.getElementById('bfToggle'), body = document.getElementById('bfBody');
+  const dn = document.getElementById('bfDown'), py = document.getElementById('bfPay');
+  const ar = document.getElementById('bfArea'), tp = document.getElementById('bfType');
+  const out = document.getElementById('bfOut'), app = document.getElementById('bfApply');
+  if(!tg || !body) return;
+  const pmt1w = r => 10000 * (r/12) * Math.pow(1+r/12, 360) / (Math.pow(1+r/12, 360) - 1);
+  let lastUnit = 0;
+  function calc(){
+    const down = Math.max(0, +dn.value || 0), pay = Math.max(0, +py.value || 0), area = +ar.value || 0;
+    const mode = tp.value;
+    const gjjCap = mode === 'combo240' ? 240 : (mode === 'combo200' ? 200 : 0);
+    const pGjj = pmt1w(0.026), pCom = pmt1w(0.0305);
+    let loanWan = 0;
+    if(gjjCap > 0){
+      const gjjMaxPay = gjjCap * pGjj;
+      loanWan = pay <= gjjMaxPay ? (pay / pGjj) : (gjjCap + (pay - gjjMaxPay) / pCom);
+    } else {
+      loanWan = pay / pCom;
+    }
+    const maxByDown = down / (gjjCap > 0 ? 0.20 : 0.15);
+    const totalWan = Math.min(down + loanWan, maxByDown);
+    lastUnit = area > 0 ? (totalWan / area) : 0;
+    out.textContent = area > 0
+      ? `可买约 ${Math.round(totalWan)} 万 → ≤ ${lastUnit.toFixed(1)} 万/㎡`
+      : '请填有效面积';
+  }
+  tg.addEventListener('click', ()=>{
+    const show = body.style.display !== 'block';
+    body.style.display = show ? 'block' : 'none';
+    tg.textContent = show ? '预算换算 ▴' : '预算换算 ▾';
+    tg.setAttribute('aria-expanded', String(show));
+  });
+  [dn, py, ar, tp].forEach(el=>el.addEventListener('input', calc));
+  tp.addEventListener('change', calc);
+  app.addEventListener('click', ()=>{
+    calc();
+    if(lastUnit > 0){ pfMax.value = lastUnit.toFixed(1); applyFilter(); }
+  });
+  calc();
+})();
 
 // ── 区界描边（较粗白线，凸显行政区分组）──
 const distOutline = L.geoJSON(DISTRICTS, {style:{color:'#ffffff', weight:2.6, opacity:.95, fill:false}}).addTo(map);
@@ -915,6 +1089,276 @@ function bindToggle(id,layer){
 }
 function getCss(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
 refreshLabels();
+
+// ── 索引构建 + 公办中小学图层 + 全局快捷检索（小区/路名弄号/学校及别名/板块）──
+const townDistMap = new Map(TOWNS.map(t=>[t.fullname, t.dist]));
+const townPolyMap = new Map(TOWNS.map((t,i)=>[t.fullname, {poly:townPolys[i], c:t.c}]));
+const cellPolyMap = new Map(CELLS.map((c,i)=>[c.dist+':'+c.name, {poly:cellPolys[i], c:c.c}]));
+const IDX_ESTATES = [], IDX_SCHOOLS = [], IDX_BOARDS = CELLS.filter(c=>!c.est).map(c=>({name:c.name, dist:c.dist, lo:c.lo, hi:c.hi, c:c.c}));
+const schoolByKey = new Map();
+
+(function buildSearchIndex(){
+  if(!SCT.towns || typeof SCHOOLS==='undefined') return;
+  const estMap = new Map();
+  const stageHas = new Map();   // dist+'\0'+school -> Set('p'|'j')
+  const ensureSch = (dist, stage, name)=>{
+    const k = `${dist}\0${stage}\0${name}`;
+    let o = schoolByKey.get(k);
+    if(!o){ o = {name, stage, dist, towns:new Set(), areas:[], modes:new Set(), a:[], pt:null}; schoolByKey.set(k, o); }
+    return o;
+  };
+  Object.entries(SCHOOLS).forEach(([tw, d])=>{
+    const dist = townDistMap.get(tw) || '';
+    const addrBook = SADDR[tw] || {};
+    const getEst = name=>{
+      const ek = tw + '\0' + name;
+      let it = estMap.get(ek);
+      if(!it){ it = {name, addr:addrBook[name]||'', town:tw, dist, p:[], j:[]}; estMap.set(ek, it); }
+      return it;
+    };
+    ['primary','junior'].forEach(st=>{
+      const sec = d[st];
+      if(!sec) return;
+      (sec.schools||[]).forEach(s=>{
+        const sc = ensureSch(dist, st, s.name);
+        sc.towns.add(tw);
+        if(!stageHas.has(dist+'\0'+s.name)) stageHas.set(dist+'\0'+s.name, new Set());
+        stageHas.get(dist+'\0'+s.name).add(st);
+        (s.areas||[]).forEach(a=>{
+          sc.areas.push({n:a.n, note:a.note||'', tw});
+          if(a.note && a.note.includes('电脑派位')) sc.modes.add('电脑派位');
+          else sc.modes.add('学籍对口');
+          getEst(a.n)[st==='primary'?'p':'j'].push({s:s.name, note:a.note||''});
+        });
+      });
+      (sec.allocation||[]).forEach(a=>{
+        getEst(a.n)[st==='primary'?'p':'j'].push({s:'统筹安排', note:a.note||''});
+      });
+    });
+  });
+  estMap.forEach(it=>IDX_ESTATES.push(it));
+  SPTS.forEach(arr=>{
+    const [n, stInt, d, la, ln, als] = arr;
+    const st = stInt === 0 ? 'primary' : 'junior';
+    const sc = ensureSch(d, st, n);
+    sc.pt = [la, ln];
+    if(als && als.length) sc.a = als;
+  });
+  schoolByKey.forEach(sc=>{
+    const stages = stageHas.get(sc.dist+'\0'+sc.name);
+    if(stages && stages.size > 1) sc.modes.add('九年一贯');
+    sc.townList = Array.from(sc.towns);
+    sc.c = sc.areas.length;
+    sc.nine = sc.modes.has('九年一贯');
+    sc.qStr = (sc.name + ' ' + sc.a.join(' ')).toLowerCase();
+    IDX_SCHOOLS.push(sc);
+  });
+})();
+
+// 高亮管理：点击学校点位时将覆盖的街镇/板块描深黑边
+let _hlPolys = [];
+function clearSchoolHighlight(){
+  if(!_hlPolys.length) return;
+  _hlPolys.forEach(p=>{ p._hl = false; p.setStyle(polyStyle(p, false)); });
+  _hlPolys = [];
+}
+function highlightTowns(townList){
+  clearSchoolHighlight();
+  const twSet = new Set(townList);
+  townPolys.forEach((p, i)=>{ if(twSet.has(TOWNS[i].fullname)){ p._hl = true; p.setStyle(polyStyle(p, false)); _hlPolys.push(p); } });
+  cellPolys.forEach((p, i)=>{ if(CELLS[i].tw && twSet.has(CELLS[i].tw)){ p._hl = true; p.setStyle(polyStyle(p, false)); _hlPolys.push(p); } });
+}
+map.on('click', clearSchoolHighlight);
+
+// 公办中小学点位图层（默认关闭，使用独立 SVG pane 保持多边形可穿透）
+map.createPane('scPane').style.zIndex = 448;
+map.createPane('scLblPane').style.zIndex = 449;
+const scRenderer = L.svg({pane:'scPane'});
+const scLayer = L.layerGroup();
+const scPoints = [];
+function scColor(sc){ return sc.nine ? '#7c3aed' : (sc.stage==='primary' ? '#d97706' : '#2563eb'); }
+function scPopupHtml(sc){
+  const stageTxt = sc.nine ? '九年一贯制（含小/初）' : (sc.stage==='primary' ? '公办小学' : '公办初中');
+  const modes = Array.from(sc.modes).map(m=>{
+    const tip = m==='电脑派位'?'对应小学毕业生参与摇号池':(m==='九年一贯'?'小学部可直升本校初中':'按招生地段学籍对口');
+    return `<span class="qs-tag" title="${tip}">${esc(m)}</span>`;
+  }).join('');
+  const al = sc.a.length ? `<div class="pp-sub">常用简称：${esc(sc.a.join('、'))}</div>` : '';
+  const areaHtml = sc.areas.slice(0, 60).map(a=>`<span class="pp-area${a.note?' n':''}"${a.note?` title="${esc(a.note)}"`:''}>${esc(a.n)}</span>`).join('');
+  const more = sc.areas.length > 60 ? `<div class="pp-more">另有 ${sc.areas.length-60} 条记录</div>` : '';
+  return `<div class="pp-title">${esc(sc.name)}</div><div class="pp-sub">${esc(distLabel(sc.dist))} · ${stageTxt} ${modes}</div>${al}` +
+    `<div class="pp-sec"><span>已收录对口小区（${sc.townList.join('、')}）</span><span class="pp-cnt">${SCT.year||''} · ${sc.c} 条</span></div>` +
+    `<div class="pp-sc"><div class="pp-areas">${areaHtml}</div>${more}</div>` +
+    `<div class="pp-note">已高亮该校覆盖街镇边界；只列主库已收录小区，完整地段见区教育局公示</div>`;
+}
+IDX_SCHOOLS.filter(sc=>sc.pt).forEach(sc=>{
+  const col = scColor(sc);
+  const mk = L.circleMarker(sc.pt, {renderer:scRenderer, pane:'scPane', bubblingMouseEvents:false,
+    radius:5, color:'#ffffff', weight:1.8, opacity:1, fillColor:col, fillOpacity:.92});
+  mk.bindPopup(()=>scPopupHtml(sc), {maxWidth:340});
+  mk.on('click', ()=>highlightTowns(sc.townList));
+  mk.addTo(scLayer);
+  scPoints.push({mk, sc});
+});
+scPoints.sort((a,b)=>(b.sc.nine-a.sc.nine) || (b.sc.c-a.sc.c));
+
+function refreshSchools(){
+  const ck = document.getElementById('ckSchools');
+  if(!ck || !scPoints.length) return;
+  const on = ck.checked;
+  document.getElementById('schoolLegend').style.display = on ? '' : 'none';
+  if(on && !map.hasLayer(scLayer)) scLayer.addTo(map);
+  else if(!on && map.hasLayer(scLayer)){ map.removeLayer(scLayer); clearSchoolHighlight(); return; }
+  if(!on) return;
+  const z = map.getZoom(), placed = [];
+  scPoints.forEach(o=>{
+    const vis = z >= 13 || (z >= 11.5 && (o.sc.c >= 10 || o.sc.nine));
+    if(vis && !scLayer.hasLayer(o.mk)) scLayer.addLayer(o.mk);
+    else if(!vis && scLayer.hasLayer(o.mk)) scLayer.removeLayer(o.mk);
+    const r = z >= 14 ? 6 : (z >= 13 ? 5 : 4);
+    o.mk.setRadius(r);
+    let showLbl = vis && z >= 13.5;
+    if(showLbl){
+      const pt = map.latLngToLayerPoint(o.sc.pt);
+      if(placed.some(p=>Math.abs(pt.x-p.x)<66 && Math.abs(pt.y-p.y)<17)) showLbl = false;
+      else placed.push(pt);
+    }
+    const tip = o.mk.getTooltip();
+    if(showLbl && !tip) o.mk.bindTooltip(o.sc.name, {permanent:true, direction:'right', offset:[r+2,0], pane:'scLblPane', className:'scLbl'});
+    else if(!showLbl && tip) o.mk.unbindTooltip();
+  });
+}
+if(!scPoints.length){
+  document.getElementById('lbSchool').style.display = 'none';
+} else {
+  document.getElementById('ckSchools').addEventListener('change', refreshSchools);
+  map.on('zoomend', refreshSchools);
+}
+
+// 全局快捷搜索交互
+(function initQuickSearch(){
+  const inp = document.getElementById('qsInput'), clr = document.getElementById('qsClear'), drop = document.getElementById('qsDrop');
+  if(!inp) return;
+  const fmtList = arr=>{
+    if(!arr.length) return '<span style="color:var(--ink3)">暂缺记录</span>';
+    return arr.map(x=>esc(x.s)).join(' / ');
+  };
+  const tagsOf = it=>{
+    const tags = new Set();
+    it.p.concat(it.j).forEach(x=>{
+      if(x.note.includes('电脑派位')) tags.add('派位');
+      if(x.note.includes('部分')) tags.add('部分');
+      if(x.note.includes('门牌段')) tags.add('门牌段');
+      if(x.note.includes('一贯制直升')) tags.add('一贯制推断');
+      if(x.s==='统筹安排' || x.note.includes('统筹安排')) tags.add('统筹');
+    });
+    return Array.from(tags);
+  };
+  function openEstatePopup(it){
+    const tp = townPolyMap.get(it.town);
+    const latlng = tp ? tp.poly.getBounds().getCenter() : [31.22, 121.47];
+    map.flyTo(latlng, Math.max(map.getZoom(), 13.5), {duration:.45});
+    const pHtml = it.p.length ? it.p.map(x=>`<div>${esc(x.s)}${x.note?` <span class="qs-tag">${esc(x.note)}</span>`:''}</div>`).join('') : '<span style="color:var(--ink3)">暂缺记录</span>';
+    const jHtml = it.j.length ? it.j.map(x=>`<div>${esc(x.s)}${x.note?` <span class="qs-tag">${esc(x.note)}</span>`:''}</div>`).join('') : '<span style="color:var(--ink3)">暂缺记录</span>';
+    const html = `<div class="pp-title">${esc(it.name)}</div>` +
+      `<div class="pp-sub">${esc(distLabel(it.dist))} · ${esc(it.town)}${it.addr?' · '+esc(it.addr):''}</div>` +
+      `<div class="pp-pair"><div><div class="pp-pair-h">对口小学（${SCT.year||''}）</div><div class="pp-pair-v">${pHtml}</div></div>` +
+      `<div><div class="pp-pair-h">对口初中（${SCT.year||''}）</div><div class="pp-pair-v">${jHtml}</div></div></div>` +
+      `<div class="pp-note">若列有多所初中且含「电脑派位 / 经XX小学」，表示按规则电脑派位而非任选；以区教育局当年公示为准</div>` +
+      (tp ? `<button type="button" class="pp-btn" id="qsOpenTownBtn">查看 ${esc(it.town)} 全部对口 →</button>` : '');
+    L.popup({maxWidth:360}).setLatLng(latlng).setContent(html).openOn(map);
+    if(tp){
+      highlightTowns([it.town]);
+      setTimeout(()=>{
+        const btn = document.getElementById('qsOpenTownBtn');
+        if(btn) btn.onclick = ()=>{
+          document.querySelectorAll('#viewToggle .view-btn')[1].click();
+          tp.poly.openPopup();
+        };
+      }, 20);
+    }
+  }
+  function openSchoolFromSearch(sc){
+    if(sc.pt){
+      const ck = document.getElementById('ckSchools');
+      if(ck && !ck.checked){ ck.checked = true; ck.dispatchEvent(new Event('change')); }
+      map.flyTo(sc.pt, Math.max(map.getZoom(), 14), {duration:.45});
+      const o = scPoints.find(x=>x.sc===sc);
+      if(o){ highlightTowns(sc.townList); setTimeout(()=>o.mk.openPopup(), 220); }
+    } else if(sc.townList.length){
+      const tp = townPolyMap.get(sc.townList[0]);
+      if(tp){
+        document.querySelectorAll('#viewToggle .view-btn')[1].click();
+        map.flyTo(tp.c, Math.max(map.getZoom(), 13), {duration:.45});
+        setTimeout(()=>tp.poly.openPopup(), 220);
+      }
+    }
+  }
+  let _hits = [];
+  function renderDrop(q){
+    q = q.trim();
+    clr.style.display = q ? '' : 'none';
+    if(!q){ drop.style.display = 'none'; drop.innerHTML = ''; return; }
+    const ql = q.toLowerCase();
+    const ests = [], schs = [], bds = [];
+    for(const it of IDX_ESTATES){
+      const nm = it.name.toLowerCase().includes(ql), ad = it.addr && it.addr.toLowerCase().includes(ql);
+      if(nm || ad){
+        ests.push({it, score:(it.name.toLowerCase().startsWith(ql)?0:1)+(ad&&!nm?2:0)});
+        if(ests.length >= 30) break;
+      }
+    }
+    ests.sort((a,b)=>a.score-b.score || a.it.name.length-b.it.name.length);
+    for(const sc of IDX_SCHOOLS){
+      if(sc.qStr.includes(ql)){ schs.push(sc); if(schs.length >= 6) break; }
+    }
+    for(const b of IDX_BOARDS){
+      if(b.name.toLowerCase().includes(ql)){ bds.push(b); if(bds.length >= 4) break; }
+    }
+    _hits = [];
+    let html = '';
+    ests.slice(0, 8).forEach(({it})=>{
+      const idx = _hits.length;
+      _hits.push({type:'e', data:it});
+      const tags = tagsOf(it).map(t=>`<span class="qs-tag">${esc(t)}</span>`).join('');
+      html += `<div class="qs-item" data-idx="${idx}"><div class="qs-head"><span>${esc(it.name)}${it.addr?` <span class="qs-addr">(${esc(it.addr)})</span>`:''}${tags}</span><span class="qs-yr">${esc(it.dist)} · ${SCT.year||''}公示</span></div>` +
+        `<div class="qs-cols"><div class="qs-col"><b>小</b>${fmtList(it.p)}</div><div class="qs-col"><b>初</b>${fmtList(it.j)}</div></div></div>`;
+    });
+    schs.slice(0, 4).forEach(sc=>{
+      const idx = _hits.length;
+      _hits.push({type:'s', data:sc});
+      html += `<div class="qs-item" data-idx="${idx}"><div class="qs-head"><span>🏫 ${esc(sc.name)}${sc.a.length?` <span class="qs-addr">(${esc(sc.a.join('、'))})</span>`:''}</span><span class="qs-yr">${esc(sc.dist)} · ${sc.c}条</span></div></div>`;
+    });
+    bds.slice(0, 3).forEach(b=>{
+      const idx = _hits.length;
+      _hits.push({type:'b', data:b});
+      html += `<div class="qs-item" data-idx="${idx}"><div class="qs-head"><span>📍 ${esc(b.name)}板块</span><span class="qs-yr">${esc(b.dist)} · ${b.lo}–${b.hi}万</span></div></div>`;
+    });
+    drop.innerHTML = html || '<div class="qs-empty">未找到匹配的小区、路名、学校或板块</div>';
+    drop.style.display = 'block';
+  }
+  let _t = null;
+  inp.addEventListener('input', ()=>{ clearTimeout(_t); _t = setTimeout(()=>renderDrop(inp.value), 80); });
+  inp.addEventListener('focus', ()=>{ if(inp.value.trim()) renderDrop(inp.value); });
+  clr.addEventListener('click', ()=>{ inp.value = ''; renderDrop(''); inp.focus(); });
+  drop.addEventListener('click', e=>{
+    const item = e.target.closest('.qs-item');
+    if(!item) return;
+    const h = _hits[+item.dataset.idx];
+    if(!h) return;
+    drop.style.display = 'none';
+    if(h.type==='e') openEstatePopup(h.data);
+    else if(h.type==='s') openSchoolFromSearch(h.data);
+    else if(h.type==='b'){
+      document.querySelectorAll('#viewToggle .view-btn')[0].click();
+      const cp = cellPolyMap.get(h.data.dist+':'+h.data.name);
+      map.flyTo(h.data.c, Math.max(map.getZoom(), 13), {duration:.45});
+      if(cp) setTimeout(()=>cp.poly.openPopup(), 220);
+    }
+  });
+  map.on('dragstart', ()=>{ drop.style.display = 'none'; });
+  document.addEventListener('click', e=>{ if(!document.getElementById('quickSearch').contains(e.target)) drop.style.display = 'none'; });
+})();
 </script>
 </body>
 </html>

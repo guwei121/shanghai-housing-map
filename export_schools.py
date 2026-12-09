@@ -39,7 +39,7 @@ import os
 import re
 import sqlite3
 import sys
-from collections import OrderedDict, defaultdict
+from collections import Counter, OrderedDict, defaultdict
 from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -87,6 +87,61 @@ def point_in_ring(lng, lat, ring):
         if (y1 > lat) != (y2 > lat) and lng < (x2 - x1) * (lat - y1) / (y2 - y1) + x1:
             inside = not inside
     return inside
+
+
+def compact_addr(raw, estate_name):
+    """提取精简主门牌（路名+主弄/号）供前端地址检索：去省市区/街镇前缀和尾部分支号，与小区名重合则跳过。"""
+    if not raw:
+        return ""
+    for seg in re.split(r"[、,，;；/]+", str(raw)):
+        s = re.sub(r"\s+", "", seg)
+        s = re.sub(r"^上海市?", "", s)
+        s = re.sub(r"^(?:浦东新区|[\u4e00-\u9fa5]{1,3}区)", "", s)
+        s = re.sub(r"^[\u4e00-\u9fa5]{1,8}(?:街道|镇|乡)", "", s)
+        s = re.sub(r"\d+(?:[-~至]\d+)?支弄.*$", "", s)
+        s = re.sub(r"(\d+[弄号])\d+[-~至]?\d*号?$", r"\1", s)
+        s = s.strip("()（） ")
+        if not s or s in estate_name or estate_name in s:
+            continue
+        return s[:20]
+    return ""
+
+
+def load_school_aliases(db_path):
+    """从主仓库 knowledge/school/aliases/ 读取已核实简称（只收短别名，宁缺毋滥）。"""
+    aliases_dir = os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(db_path))), "knowledge", "school", "aliases"))
+    if not os.path.isdir(aliases_dir):
+        return {}
+    try:
+        import yaml
+    except ImportError:
+        return {}
+    out = defaultdict(set)
+    for fname in ("小学简称-对口初中.yaml", "初中校名别名-中考名额到校.yaml", "中小学校名别名-区招生计划.yaml", "中小学校常用俗称.yaml"):
+        fpath = os.path.join(aliases_dir, fname)
+        if not os.path.exists(fpath):
+            continue
+        data = yaml.safe_load(open(fpath, encoding="utf-8")) or {}
+        root = data.get("aliases") or {}
+        for dist, items in root.items():
+            if isinstance(items, list):
+                for it in items:
+                    al = str(it.get("alias") or "").strip()
+                    to = it.get("to")
+                    targets = to if isinstance(to, list) else ([to] if to else [])
+                    for t in targets:
+                        if al and t and al != t and len(al) <= 12 and "（" not in al:
+                            out[(dist, str(t).strip())].add(al)
+            elif isinstance(items, dict):
+                for stage_items in items.values():
+                    if not isinstance(stage_items, list):
+                        continue
+                    for it in stage_items:
+                        al = str(it.get("alias") or "").strip()
+                        t = str(it.get("to") or "").strip()
+                        if al and t and al != t and len(al) <= 12 and "（" not in al:
+                            out[(dist, t)].add(al)
+    return {k: sorted(v)[:4] for k, v in out.items()}
 
 
 def note_of(r, primary=None):
@@ -149,20 +204,34 @@ def main():
     conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
 
-    # 小区坐标：优先主来源那条链接的坐标
+    # 小区坐标：人工核实（manual）优先 → 主来源链接（estate_geo）→ estate_places 兜底（含 beike，不含 onereport）
     geo = {}
+    for r in conn.execute(
+            "SELECT estate_id, lng, lat FROM estate_places "
+            "WHERE geo_method = 'manual' AND lng IS NOT NULL"):
+        geo.setdefault(r["estate_id"], (r["lng"], r["lat"]))
     for r in conn.execute(
             "SELECT l.estate_id, g.lng, g.lat, l.match = 'primary' AS pri FROM estate_links l "
             "JOIN estate_geo g ON g.source = l.source AND g.source_key = l.source_key "
             "WHERE g.status = 'ok' AND g.lng IS NOT NULL ORDER BY pri DESC, l.source, l.source_key"):
         geo.setdefault(r["estate_id"], (r["lng"], r["lat"]))
+    for r in conn.execute(
+            "SELECT estate_id, lng, lat FROM estate_places "
+            "WHERE geo_method IN ('geocode', 'poi', 'beike') AND lng IS NOT NULL"):
+        geo.setdefault(r["estate_id"], (r["lng"], r["lat"]))
 
     rows = conn.execute(
-        "SELECT es.*, e.name AS estate, e.district AS e_dist, e.street, p.street_osm "
+        "SELECT es.*, e.name AS estate, e.district AS e_dist, e.street, e.address AS e_addr, p.street_osm "
         "FROM estate_schools es JOIN estates e ON e.id = es.estate_id "
-        "LEFT JOIN estate_places p ON p.estate_id=e.id AND p.geo_method IN ('geocode','poi') "
+        "LEFT JOIN estate_places p ON p.estate_id=e.id AND p.geo_method IN ('manual','geocode','poi','beike') "
         f"WHERE es.stage IN ({','.join('?' * len(STAGES))}) "
         "ORDER BY es.estate_id, es.stage, es.school", STAGES).fetchall()
+    extra_addrs = defaultdict(list)
+    for r in conn.execute(
+            "SELECT estate_id, source_address FROM estate_links "
+            "WHERE source IN ('manual:核实门牌', 'district_estates') AND source_address IS NOT NULL "
+            "ORDER BY CASE source WHEN 'manual:核实门牌' THEN 0 ELSE 1 END, source_address"):
+        extra_addrs[r["estate_id"]].append(r["source_address"])
     years = sorted({r["zone_year"] for r in rows})
     if previous and (years != [previous["meta"]["year"]] or list(STAGES) != previous["meta"]["stages"]):
         ap.error("数据年份或学段已变化，请刷新全市快照")
@@ -220,6 +289,9 @@ def main():
     # town → stage → school → estate → note
     agg = defaultdict(lambda: defaultdict(lambda: defaultdict(OrderedDict)))
     located_estates = {}
+    estate_addrs_by_town = defaultdict(dict)
+    school_entity_votes = defaultdict(Counter)
+    school_estate_sets = defaultdict(set)
     for r in rows:
         eid = r["estate_id"]
         primary = primaries.get((r["estate_id"], r["district"], r["via_primary"]))
@@ -228,6 +300,15 @@ def main():
         if not t:
             continue
         located_estates[eid] = r["e_dist"] or town_dist[t]
+        if r["estate"] not in estate_addrs_by_town[t]:
+            raw_addr = "、".join([x for x in [r["e_addr"], *extra_addrs.get(eid, ())] if x])
+            if not raw_addr and r["items"]:
+                paren_addrs = re.findall(r"[（(]([^()（）]*\d+[弄号][^()（）]*)[)）]", r["items"])
+                if paren_addrs:
+                    raw_addr = paren_addrs[0]
+            ca = compact_addr(raw_addr, r["estate"])
+            if ca:
+                estate_addrs_by_town[t][r["estate"]] = ca
         note = note_of(r, primary if r["items"] in ("[]", None) else None)
         if official and official != t:
             note = " / ".join(filter(None, (note, f"公示街镇：{official}")))
@@ -235,6 +316,11 @@ def main():
         if school != "统筹安排" and (r["method_detail"] or "").startswith("统筹安排"):
             note = " / ".join(filter(None, (f"公示列于{school}", note)))
             school = "统筹安排"
+        elif school != "统筹安排":
+            s_dist = r["e_dist"] or town_dist[t]
+            school_estate_sets[(s_dist, r["stage"], school)].add(r["estate"])
+            if r["entity_id"]:
+                school_entity_votes[(s_dist, r["stage"], school)][r["entity_id"]] += 1
         areas = agg[t][r["stage"]][school]
         prev = areas.get(r["estate"])
         if prev is None:
@@ -269,10 +355,55 @@ def main():
     for district in located_estates.values():
         got_by_dist[district] += 1
     coverage = {d: [got_by_dist[d], total_by_dist.get(d, 0)] for d in sorted(total_by_dist)}
+    # ── 学校点位（WGS-84，源自 school_entity_points）与小区门牌检索词 ──
+    entity_points = {
+        r["entity_id"]: (r["lng"], r["lat"], r["name"])
+        for r in conn.execute(
+            "SELECT se.id AS entity_id, se.name, p.lng, p.lat FROM school_entities se "
+            "JOIN school_entity_points p ON p.entity_id = se.id WHERE se.stage IN ('primary', 'junior')"
+        )
+    }
+    entity_by_key = {
+        (r["district"], r["stage"], r["name"]): (r["lng"], r["lat"], r["name"])
+        for r in conn.execute(
+            "SELECT se.district, se.stage, se.name, p.lng, p.lat FROM school_entities se "
+            "JOIN school_entity_points p ON p.entity_id = se.id WHERE se.stage IN ('primary', 'junior')"
+        )
+    }
+    alias_map = load_school_aliases(args.db)
+    school_points = []
+    for (s_dist, stage, sname), est_set in sorted(school_estate_sets.items()):
+        pt = None
+        if school_entity_votes.get((s_dist, stage, sname)):
+            top_eid = school_entity_votes[(s_dist, stage, sname)].most_common(1)[0][0]
+            pt = entity_points.get(top_eid)
+        if pt is None:
+            pt = entity_by_key.get((s_dist, stage, sname))
+        if pt is None:
+            continue
+        wlng, wlat = gcj2wgs(pt[0], pt[1])
+        als = sorted(set(alias_map.get((s_dist, sname), ())) | set(alias_map.get((s_dist, pt[2]), ())))
+        als = [a for a in als if a != sname][:4]
+        item = [sname, 0 if stage == "primary" else 1, s_dist, round(wlat, 5), round(wlng, 5)]
+        if als:
+            item.append(als)
+        school_points.append(item)
+
+    out_addrs = OrderedDict(
+        (t, OrderedDict(sorted(estate_addrs_by_town[t].items())))
+        for t in sorted(out_towns) if estate_addrs_by_town.get(t)
+    )
+
     if previous:
         out_towns.update((t, data) for t, data in previous["towns"].items() if town_dist.get(t) != args.district)
         out_towns = OrderedDict(sorted(out_towns.items(), key=lambda kv: (town_dist.get(kv[0], ""), kv[0])))
         coverage.update((d, counts) for d, counts in previous["meta"]["coverage"].items() if d != args.district)
+        for t, ad in (previous.get("addrs") or {}).items():
+            if town_dist.get(t) != args.district:
+                out_addrs[t] = ad
+        out_addrs = OrderedDict(sorted(out_addrs.items(), key=lambda kv: (town_dist.get(kv[0], ""), kv[0])))
+        kept_pts = [p for p in (previous.get("school_points") or []) if p[2] != args.district]
+        school_points = sorted(kept_pts + school_points, key=lambda p: (p[2], p[1], p[0]))
     schools_by_stage = {
         stage: [s for town in out_towns.values() for s in town.get(stage, {}).get("schools", [])]
         for stage in STAGES
@@ -294,7 +425,12 @@ def main():
         "built": date.today().isoformat(),
     }
     with open(OUT, "w", encoding="utf-8") as f:
-        json.dump({"meta": meta, "towns": out_towns}, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(
+            {"meta": meta, "towns": out_towns, "addrs": out_addrs, "school_points": school_points},
+            f,
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
 
     total = len(estate_town)
     print(f"小区 {total} 个：街镇名直接匹配 {how['street']}，坐标落点 {how['coord']}，"
@@ -302,7 +438,7 @@ def main():
           f"落不进街镇 {total - len(located_estates)}（未进地图）")
     print(f"→ {meta['districts']} 个区 / {meta['towns']} 个街镇；小学 {meta['primary_schools']} 所、"
           f"初中 {meta['junior_schools']} 所；"
-          f"{n_area} 条学校×小区")
+          f"{n_area} 条学校×小区；定位学校点位 {len(school_points)} 条；门牌检索词 {sum(len(v) for v in out_addrs.values())} 条")
     print("各区收录小区：" + "，".join(f"{d} {a}/{b}" for d, (a, b) in coverage.items()))
     print(f"已生成：{OUT}（{os.path.getsize(OUT) / 1024:.0f} KB）")
 
