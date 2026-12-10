@@ -46,7 +46,7 @@
   /* 左侧浮层：快捷搜索 + 价位筛选（缩放按钮右侧，垂直排列防重叠） */
   #leftCol{position:absolute;top:12px;left:54px;z-index:950;display:flex;flex-direction:column;gap:8px;pointer-events:none;width:248px;max-width:calc(100vw - 70px);}
   #leftCol > .panel{position:static;pointer-events:auto;}
-  #quickSearch{padding:6px 8px;position:relative;}
+  #leftCol > #quickSearch{padding:6px 8px;position:relative;}
   .qs-wrap{display:flex;align-items:center;gap:4px;}
   #qsInput{flex:1;min-width:0;padding:4px 7px;font-size:12px;font-family:inherit;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:var(--ink);}
   #qsInput:focus{outline:2px solid #94a3b8;outline-offset:0;border-color:#64748b;}
