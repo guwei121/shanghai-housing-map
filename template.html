@@ -45,8 +45,8 @@
   #legend .note a{color:inherit;}
   /* 左侧浮层：快捷搜索 + 价位筛选（缩放按钮右侧，垂直排列防重叠） */
   #leftCol{position:absolute;top:12px;left:54px;z-index:950;display:flex;flex-direction:column;gap:8px;pointer-events:none;width:248px;max-width:calc(100vw - 70px);}
-  #leftCol > .panel{position:static;pointer-events:auto;}
-  #leftCol > #quickSearch{padding:6px 8px;position:relative;}
+  #leftCol > .panel{position:static;z-index:auto;pointer-events:auto;}
+  #leftCol > #quickSearch{padding:6px 8px;position:relative;z-index:2;}
   .qs-wrap{display:flex;align-items:center;gap:4px;}
   #qsInput{flex:1;min-width:0;padding:4px 7px;font-size:12px;font-family:inherit;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:var(--ink);}
   #qsInput:focus{outline:2px solid #94a3b8;outline-offset:0;border-color:#64748b;}
@@ -185,7 +185,7 @@
     #layers .view-toggle,#layers .view-sep{column-span:all;}
     #layers label{break-inside:avoid;}
     #leftCol{display:contents;}
-    #quickSearch{position:fixed !important;top:44px;left:50px;right:10px;width:auto;max-width:none;z-index:1002;padding:4px 6px;}
+    #leftCol > #quickSearch{position:fixed !important;top:44px;left:50px;right:10px;width:auto;max-width:none;z-index:1002;padding:4px 6px;}
     #priceFilter{order:2;}
     #priceFilter .pf-chips{max-width:none;}
     #legend{order:3;max-width:none;min-height:auto;}
@@ -1337,14 +1337,7 @@ if(!scPoints.length){
     drop.innerHTML = html || '<div class="qs-empty">未找到匹配的小区、路名、学校或板块</div>';
     drop.style.display = 'block';
   }
-  let _t = null;
-  inp.addEventListener('input', ()=>{ clearTimeout(_t); _t = setTimeout(()=>renderDrop(inp.value), 80); });
-  inp.addEventListener('focus', ()=>{ if(inp.value.trim()) renderDrop(inp.value); });
-  clr.addEventListener('click', ()=>{ inp.value = ''; renderDrop(''); inp.focus(); });
-  drop.addEventListener('click', e=>{
-    const item = e.target.closest('.qs-item');
-    if(!item) return;
-    const h = _hits[+item.dataset.idx];
+  function selectHit(h){
     if(!h) return;
     drop.style.display = 'none';
     if(h.type==='e') openEstatePopup(h.data);
@@ -1355,6 +1348,25 @@ if(!scPoints.length){
       map.flyTo(h.data.c, Math.max(map.getZoom(), 13), {duration:.45});
       if(cp) setTimeout(()=>cp.poly.openPopup(), 220);
     }
+  }
+  let _t = null;
+  inp.addEventListener('input', ()=>{ clearTimeout(_t); _t = setTimeout(()=>renderDrop(inp.value), 80); });
+  inp.addEventListener('focus', ()=>{ if(inp.value.trim()) renderDrop(inp.value); });
+  inp.addEventListener('keydown', e=>{
+    if(e.key==='Enter' && !e.isComposing){
+      e.preventDefault();
+      clearTimeout(_t);
+      renderDrop(inp.value);
+      if(_hits.length > 0) selectHit(_hits[0]);
+    } else if(e.key==='Escape'){
+      drop.style.display = 'none';
+    }
+  });
+  clr.addEventListener('click', ()=>{ inp.value = ''; renderDrop(''); inp.focus(); });
+  drop.addEventListener('click', e=>{
+    const item = e.target.closest('.qs-item');
+    if(!item) return;
+    selectHit(_hits[+item.dataset.idx]);
   });
   map.on('dragstart', ()=>{ drop.style.display = 'none'; });
   document.addEventListener('click', e=>{ if(!document.getElementById('quickSearch').contains(e.target)) drop.style.display = 'none'; });

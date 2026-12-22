@@ -731,6 +731,11 @@ BROWSER_JS = r"""
          items.length > 0 && items[0].textContent.includes('小') && items[0].textContent.includes('初'),
          items.length);
       if (items.length) {
+        const ir = items[0].getBoundingClientRect();
+        const hit = document.elementFromPoint(ir.left + 12, ir.top + 12);
+        ok('快捷搜索下拉未被价位筛选遮挡',
+           !!hit && qsDrop.contains(hit),
+           hit ? (hit.tagName + '#' + hit.id + '.' + hit.className) : 'null');
         items[0].click();
       }
       later(250, () => {
@@ -742,6 +747,24 @@ BROWSER_JS = r"""
         document.getElementById('qsClear').click();
         ok('清除搜索框清空下拉', qsIn.value === '' && qsDrop.style.display === 'none');
         map.closePopup();
+
+        // 回车直达首条搜索结果
+        qsIn.value = '万科红郡';
+        qsIn.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+        later(200, () => {
+          const eb = document.querySelector('.leaflet-popup-content');
+          const et = eb ? eb.textContent : '';
+          ok('搜索框按 Enter 直达首条小区弹窗',
+             et.includes('万科红郡') && et.includes('对口小学'),
+             et.slice(0, 100));
+          document.getElementById('qsClear').click();
+          map.closePopup();
+          afterSearch();
+        });
+      });
+    });
+
+    function afterSearch(){
 
         // 公办中小学图层
         const ckS = document.getElementById('ckSchools');
@@ -776,8 +799,7 @@ BROWSER_JS = r"""
 
         ok('无 JS 报错（含搜索与学校图层）', __err.length === 0, __err);
         later(60, done);
-      });
-    });
+    }
   }
 
   function done(){
